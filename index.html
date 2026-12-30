@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#090D1B">
+    <title>VignexAI | Smart Learning Recommendations</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <a href="#home" class="logo"><span class="logo-icon">✦</span> Vignex<span>AI</span></a>
+
+        <div class="nav-links">
+            <a href="#home">Home</a>
+            <a href="#features">Features</a>
+            <a href="#recommendations">Recommendations</a>
+            <a href="#operations">Integrations</a>
+            <a href="#evaluation">Evaluation</a>
+            <a href="#about">About</a>
+        </div>
+
+        <a href="#recommendations" class="nav-button">Get Started ↗</a>
+    </nav>
+
+    <!-- HERO -->
+    <header class="hero" id="home">
+        <div class="hero-glow glow-one"></div>
+        <div class="hero-glow glow-two"></div>
+
+        <div class="hero-content">
+            <div class="eyebrow">
+                <span class="pulse"></span>
+                AI-POWERED LEARNING PLATFORM
+            </div>
+
+            <h1>Learn Smarter.<br><span>Discover Better.</span></h1>
+
+            <p>
+                Discover learning content tailored to your interests
+                with intelligent AI-powered recommendations.
+            </p>
+
+            <div class="hero-actions">
+                <a href="#recommendations" class="primary-button">
+                    Explore Recommendations ↗
+                </a>
+                <a href="#features" class="secondary-button">
+                    Discover Features
+                </a>
+            </div>
+
+            <div class="hero-stats">
+                <div>
+                    <strong>06</strong>
+                    <span>AI Methods</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div>
+                    <strong>03</strong>
+                    <span>Evaluation Metrics</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div>
+                    <strong>04</strong>
+                    <span>System Integrations</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI BRAIN VISUAL -->
+        <div class="hero-visual">
+            <div class="orbit orbit-one"></div>
+            <div class="orbit orbit-two"></div>
+            <div class="orbit orbit-three"></div>
+
+            <div class="brain-glow">
+                <div class="brain-symbol">🧠</div>
+            </div>
+
+            <div class="floating-card float-top">
+                <span class="mini-icon purple">✧</span>
+                <div>
+                    <strong>AI Recommendations</strong>
+                    <small>Personalized for you</small>
+                </div>
+            </div>
+
+            <div class="floating-card float-bottom">
+                <span class="mini-icon cyan">↗</span>
+                <div>
+                    <strong>Smart Learning</strong>
+                    <small>Discover new skills</small>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- FEATURES -->
+    <section class="section features-section" id="features">
+        <div class="section-heading">
+            <span class="section-tag">WHAT WE OFFER</span>
+            <h2>Powerful <span>AI Features</span></h2>
+            <p>
+                Multiple recommendation techniques work together
+                to deliver relevant learning suggestions.
+            </p>
+        </div>
+
+        <div class="feature-grid">
+
+            <article class="feature-card">
+                <div class="feature-icon purple-icon">✧</div>
+                <h3>Content-Based Filtering</h3>
+                <p>
+                    Finds learning content based on item descriptions
+                    and user interests using content similarity.
+                </p>
+                <span class="feature-number">01</span>
+            </article>
+
+            <article class="feature-card">
+                <div class="feature-icon cyan-icon">◎</div>
+                <h3>Collaborative Filtering</h3>
+                <p>
+                    Discovers recommendations using interaction
+                    patterns from similar users.
+                </p>
+                <span class="feature-number">02</span>
+            </article>
+
+            <article class="feature-card">
+                <div class="feature-icon pink-icon">◇</div>
+                <h3>Hybrid Recommendation</h3>
+                <p>
+                    Combines content-based and collaborative
+                    techniques for balanced results.
+                </p>
+                <span class="feature-number">03</span>
+            </article>
+
+            <article class="feature-card">
+                <div class="feature-icon green-icon">✳</div>
+                <h3>Neural Recommendation</h3>
+                <p>
+                    Uses a neural-network-based model to estimate
+                    user-item preferences.
+                </p>
+                <span class="feature-number">04</span>
+            </article>
+
+            <article class="feature-card">
+                <div class="feature-icon purple-icon">⟡</div>
+                <h3>Two-Tower Network</h3>
+                <p>
+                    Learns user and item representations using
+                    separate neural network towers.
+                </p>
+                <span class="feature-number">05</span>
+            </article>
+
+            <article class="feature-card">
+                <div class="feature-icon cyan-icon">⌁</div>
+                <h3>Contextual Bandit</h3>
+                <p>
+                    Uses user context and feedback to update
+                    recommendation preferences.
+                </p>
+                <span class="feature-number">06</span>
+            </article>
+
+        </div>
+    </section>
+
+    <!-- RECOMMENDATIONS -->
+    <section class="section recommendation-section" id="recommendations">
+        <div class="section-heading">
+            <span class="section-tag">PERSONALIZED DISCOVERY</span>
+            <h2>Find Your Next <span>Learning Path</span></h2>
+            <p>
+                Select a user and recommendation method to discover
+                relevant learning content.
+            </p>
+        </div>
+
+        <div class="workspace">
+            <div class="workspace-header">
+                <div>
+                    <span class="live-dot"></span>
+                    <span class="workspace-label">VIGNEXAI RECOMMENDATION ENGINE</span>
+                </div>
+                <span class="status-pill">● API Powered</span>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="userId">USER ID</label>
+                    <input type="number" id="userId" value="1" min="1" placeholder="Enter user ID">
+                </div>
+
+                <div class="form-group">
+                    <label for="method">RECOMMENDATION METHOD</label>
+                    <select id="method">
+                        <option value="recommend">Content-Based Filtering</option>
+                        <option value="recommend-collaborative">Collaborative Filtering</option>
+                        <option value="recommend-hybrid">Hybrid Recommendation</option>
+                        <option value="recommend-neural">Neural Recommendation</option>
+                        <option value="recommend-two-tower">Two-Tower Neural Network</option>
+                        <option value="recommend-bandit">Contextual Bandit</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="button" id="recommendBtn" class="primary-button full-button" onclick="getRecommendations()">
+                ✦ Get Recommendations
+            </button>
+
+            <div id="results" class="results-area">
+                <div class="empty-state">
+                    <div class="empty-icon">✧</div>
+                    <h3>Your recommendations will appear here</h3>
+                    <p>
+                        Choose a user and method, then click
+                        Get Recommendations.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SYSTEM INTEGRATIONS AND MODEL OPERATIONS -->
+    <section class="section features-section" id="operations">
+
+        <div class="section-heading">
+            <span class="section-tag">BACKEND INTEGRATIONS</span>
+            <h2>Intelligent <span>System Operations</span></h2>
+            <p>
+                Monitor connected services, collect user interactions,
+                provide feedback and retrain the recommendation model.
+            </p>
+        </div>
+
+        <!-- SERVICE STATUS -->
+        <div class="workspace">
+            <div class="workspace-header">
+                <span class="workspace-label">CONNECTED SERVICES</span>
+                <button type="button" class="secondary-button" onclick="refreshSystemStatus()">
+                    ↻ Refresh Status
+                </button>
+            </div>
+
+            <div class="service-grid">
+
+                <div class="service-card">
+                    <div class="service-icon">⚡</div>
+                    <h3>Redis Cache</h3>
+                    <p>Recommendation caching service</p>
+                    <span class="service-status" id="redisStatus">Checking...</span>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-icon">🗄️</div>
+                    <h3>PostgreSQL</h3>
+                    <p>Database and interaction storage</p>
+                    <span class="service-status" id="databaseStatus">Checking...</span>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-icon">📊</div>
+                    <h3>MLflow</h3>
+                    <p>Experiment and model tracking</p>
+                    <span class="service-status" id="mlflowStatus">Checking...</span>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-icon">📨</div>
+                    <h3>Kafka Event Pipeline</h3>
+                    <p>Interaction event processing</p>
+                    <span class="service-status" id="kafkaStatus">Ready to test</span>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- USER INTERACTION TRACKING -->
+        <div class="workspace operation-workspace">
+            <div class="workspace-header">
+                <span class="workspace-label">KAFKA INTERACTION TRACKING</span>
+                <span class="status-pill">Event Pipeline</span>
+            </div>
+
+            <p class="operation-description">
+                Record a user interaction and send the event
+                through the Kafka producer.
+            </p>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="interactionUserId">USER ID</label>
+                    <input type="number" id="interactionUserId" value="1" min="1">
+                </div>
+
+                <div class="form-group">
+                    <label for="interactionItemId">ITEM ID</label>
+                    <input type="number" id="interactionItemId" value="102" min="1">
+                </div>
+
+                <div class="form-group">
+                    <label for="interactionAction">INTERACTION TYPE</label>
+                    <select id="interactionAction">
+                        <option value="view">View</option>
+                        <option value="click">Click</option>
+                        <option value="like">Like</option>
+                        <option value="purchase">Purchase</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <button type="button" class="primary-button full-button" id="trackInteractionBtn"
+                onclick="trackInteraction()">
+                Send Interaction Event ↗
+            </button>
+
+            <div id="interactionResult" class="operation-result">
+                Interaction results will appear here.
+            </div>
+        </div>
+
+        <!-- CONTEXTUAL BANDIT FEEDBACK -->
+        <div class="workspace operation-workspace">
+            <div class="workspace-header">
+                <span class="workspace-label">CONTEXTUAL BANDIT FEEDBACK</span>
+                <span class="status-pill">Feedback Learning</span>
+            </div>
+
+            <p class="operation-description">
+                Submit a reward value for an item to update
+                the contextual bandit recommendation weights.
+            </p>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="feedbackUserId">USER ID</label>
+                    <input type="number" id="feedbackUserId" value="1" min="1">
+                </div>
+
+                <div class="form-group">
+                    <label for="feedbackItemId">ITEM ID</label>
+                    <input type="number" id="feedbackItemId" value="102" min="1">
+                </div>
+
+                <div class="form-group">
+                    <label for="rewardValue">REWARD VALUE</label>
+                    <input type="number" id="rewardValue" value="1.0" step="0.1" min="-1" max="1">
+                </div>
+
+            </div>
+
+            <button type="button" class="primary-button full-button" id="feedbackBtn" onclick="submitBanditFeedback()">
+                Submit Bandit Feedback ↗
+            </button>
+
+            <div id="feedbackResult" class="operation-result">
+                Bandit feedback results will appear here.
+            </div>
+        </div>
+
+        <!-- TWO TOWER RETRAINING -->
+        <div class="workspace operation-workspace">
+            <div class="workspace-header">
+                <span class="workspace-label">TWO-TOWER MODEL TRAINING</span>
+                <span class="status-pill">PyTorch Model</span>
+            </div>
+
+            <p class="operation-description">
+                Trigger model retraining and track the updated
+                training result through the backend.
+            </p>
+
+            <div class="training-info">
+                <div>
+                    <strong>Two-Tower Network</strong>
+                    <small>User and item embedding model</small>
+                </div>
+                <div>
+                    <strong>MLflow</strong>
+                    <small>Training experiment tracking</small>
+                </div>
+            </div>
+
+            <button type="button" class="primary-button full-button" id="retrainBtn" onclick="retrainTwoTower()">
+                ↻ Retrain Two-Tower Model
+            </button>
+
+            <div id="retrainResult" class="operation-result">
+                Model training results will appear here.
+            </div>
+        </div>
+
+    </section>
+
+    <!-- EVALUATION -->
+    <section class="section evaluation-section" id="evaluation">
+
+        <div class="section-heading">
+            <span class="section-tag">MODEL PERFORMANCE</span>
+            <h2>Evaluate Your <span>AI Model</span></h2>
+            <p>
+                Measure recommendation performance using
+                standard evaluation metrics.
+            </p>
+        </div>
+
+        <div class="evaluation-panel">
+
+            <div class="evaluation-info">
+                <div class="evaluation-symbol">⌁</div>
+                <h3>Model Evaluation</h3>
+                <p>
+                    Evaluate the recommendation system for the selected
+                    user and view its performance metrics.
+                </p>
+
+                <button type="button" id="evaluateBtn" class="primary-button" onclick="evaluateModel()">
+                    Evaluate Model ↗
+                </button>
+            </div>
+
+            <div class="evaluation-results" id="evaluationResults">
+
+                <div class="metric-placeholder">
+                    <span>01</span>
+                    <div>
+                        <strong>Precision</strong>
+                        <small>Recommendation relevance</small>
+                    </div>
+                    <b>--</b>
+                </div>
+
+                <div class="metric-placeholder">
+                    <span>02</span>
+                    <div>
+                        <strong>Recall</strong>
+                        <small>Relevant items identified</small>
+                    </div>
+                    <b>--</b>
+                </div>
+
+                <div class="metric-placeholder">
+                    <span>03</span>
+                    <div>
+                        <strong>F1 Score</strong>
+                        <small>Balance of precision and recall</small>
+                    </div>
+                    <b>--</b>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="section about-section" id="about">
+
+        <div class="about-content">
+            <span class="section-tag">ABOUT THE PROJECT</span>
+
+            <h2>Making Learning <span>More Personal</span></h2>
+
+            <p>
+                VignexAI is an AI-powered personalized recommendation
+                engine designed to help users discover relevant learning
+                content. It combines content-based, collaborative,
+                hybrid and neural recommendation approaches with
+                contextual feedback and model retraining.
+            </p>
+
+            <div class="tech-list">
+                <span>Python</span>
+                <span>FastAPI</span>
+                <span>PyTorch</span>
+                <span>Scikit-learn</span>
+                <span>Redis</span>
+                <span>Apache Kafka</span>
+                <span>PostgreSQL</span>
+                <span>MLflow</span>
+                <span>HTML</span>
+                <span>CSS</span>
+                <span>JavaScript</span>
+            </div>
+        </div>
+
+        <div class="about-art">
+            <div class="about-brain">🧠</div>
+            <div class="about-caption">
+                INTELLIGENCE<br>
+                <span>MEETS LEARNING</span>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+
+        <a href="#home" class="logo">
+            <span class="logo-icon">✦</span> Vignex<span>AI</span>
+        </a>
+
+        <p>Personalized learning. Powered by AI.</p>
+
+        <span class="copyright">
+            © 2026 VignexAI. All rights reserved.
+        </span>
+
+    </footer>
+
+</body>
+
+</html>

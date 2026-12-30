@@ -1,0 +1,10 @@
+
+fastapi
+uvicorn[standard]
+pandas
+scikit-learn
+torch
+redis
+psycopg2-binary
+kafka-python 
+mlflow
