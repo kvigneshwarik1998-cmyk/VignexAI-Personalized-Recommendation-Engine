@@ -7,18 +7,12 @@ import sys
 
 import numpy as np
 import pandas as pd
-import torch
 import redis
-import mlflow
-
-from mlflow.tracking import MlflowClient
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.recommender import ContentBasedRecommender
-from app.neural_recommender import NeuralCollaborativeRecommender
-from app.two_tower import TwoTowerNetwork
 from app.contextual_bandit import ContextualBandit
 from app.database import initialize_database, get_connection
 from app.kafka_service import send_interaction_event
@@ -62,8 +56,10 @@ app.add_middleware(
 
 
 # Redis Connection
-# Render uses REDIS_URL from Redis Cloud. Local development falls back to localhost.
-REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+REDIS_URL = os.getenv(
+    "REDIS_URL",
+    "redis://localhost:6379/0"
+)
 
 redis_client = redis.Redis.from_url(
     REDIS_URL,
@@ -75,7 +71,7 @@ redis_client = redis.Redis.from_url(
 CACHE_EXPIRY = 300
 
 
-# Redis Cache Helper Functions
+# Redis Cache Helpers
 def get_cached_result(cache_key):
     try:
         cached_data = redis_client.get(cache_key)
@@ -123,47 +119,81 @@ def clear_all_recommendation_cache():
         pass
 
 
-# Initialize Recommendation Models
+# Initialize Lightweight Content Model
 recommender = ContentBasedRecommender(
     ITEMS_PATH,
     INTERACTIONS_PATH
 )
 
-neural_recommender = NeuralCollaborativeRecommender(
-    INTERACTIONS_PATH,
-    ITEMS_PATH
-)
+
+# Lazy Neural Collaborative Model
+neural_recommender = None
 
 
-# Initialize Two-Tower Model
-two_tower_checkpoint = torch.load(
-    TWO_TOWER_PATH,
-    map_location="cpu",
-    weights_only=False
-)
+def get_neural_recommender():
+    global neural_recommender
 
-two_tower_user_map = two_tower_checkpoint["user_map"]
-two_tower_item_map = two_tower_checkpoint["item_map"]
+    if neural_recommender is None:
+        from app.neural_recommender import (
+            NeuralCollaborativeRecommender
+        )
 
-two_tower_model = TwoTowerNetwork(
-    len(two_tower_user_map),
-    len(two_tower_item_map)
-)
+        neural_recommender = NeuralCollaborativeRecommender(
+            INTERACTIONS_PATH,
+            ITEMS_PATH
+        )
 
-two_tower_model.load_state_dict(
-    two_tower_checkpoint["model_state_dict"]
-)
+    return neural_recommender
 
-two_tower_model.eval()
 
+# Shared Dataset
 two_tower_items = pd.read_csv(ITEMS_PATH)
 two_tower_interactions = pd.read_csv(INTERACTIONS_PATH)
 
+bandit_items = two_tower_items.reset_index(drop=True)
+bandit_interactions = two_tower_interactions.copy()
 
-# Initialize Contextual Bandit
-bandit_items = pd.read_csv(ITEMS_PATH).reset_index(drop=True)
-bandit_interactions = pd.read_csv(INTERACTIONS_PATH)
 
+# Lazy Two-Tower Model
+two_tower_model = None
+two_tower_user_map = None
+two_tower_item_map = None
+
+
+def load_two_tower_model():
+    global two_tower_model
+    global two_tower_user_map
+    global two_tower_item_map
+
+    if two_tower_model is None:
+
+        import torch
+        from app.two_tower import TwoTowerNetwork
+
+        checkpoint = torch.load(
+            TWO_TOWER_PATH,
+            map_location="cpu",
+            weights_only=False
+        )
+
+        two_tower_user_map = checkpoint["user_map"]
+        two_tower_item_map = checkpoint["item_map"]
+
+        two_tower_model = TwoTowerNetwork(
+            len(two_tower_user_map),
+            len(two_tower_item_map)
+        )
+
+        two_tower_model.load_state_dict(
+            checkpoint["model_state_dict"]
+        )
+
+        two_tower_model.eval()
+
+    return two_tower_model
+
+
+# Contextual Bandit
 bandit_item_map = {
     int(row.item_id): index
     for index, row in bandit_items.iterrows()
@@ -174,7 +204,7 @@ contextual_bandit = ContextualBandit(
 )
 
 
-# Home Endpoint
+# Home
 @app.get("/")
 def home():
     return {
@@ -195,7 +225,7 @@ def home():
             "/database-status",
             "/track-interaction/{user_id}/{item_id}",
             "/mlflow-status"
-        ],
+        ]
     }
 
 
@@ -213,7 +243,7 @@ def redis_status():
     except redis.exceptions.RedisError:
         return {
             "redis": "disconnected",
-            "message": "Redis server is unavailable. Recommendations can still work without caching."
+            "message": "Redis server is unavailable"
         }
 
 
@@ -241,13 +271,18 @@ def database_status():
         }
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
 
 
-# MLflow Status
+# MLflow Status - Lazy Import
 @app.get("/mlflow-status")
 def mlflow_status():
     try:
+        from mlflow.tracking import MlflowClient
+
         client = MlflowClient(
             tracking_uri=MLFLOW_TRACKING_URI
         )
@@ -294,7 +329,7 @@ def mlflow_status():
         }
 
 
-# Get All Items
+# Get Items
 @app.get("/items")
 def get_items():
     return recommender.get_items()
@@ -303,6 +338,7 @@ def get_items():
 # Content-Based Recommendation
 @app.get("/recommend/{user_id}")
 def recommend_items(user_id: int, limit: int = 5):
+
     if user_id not in recommender.user_ids:
         raise HTTPException(status_code=404, detail="User not found")
 
@@ -320,7 +356,7 @@ def recommend_items(user_id: int, limit: int = 5):
     result = {
         "user_id": user_id,
         "recommendations": recommendations,
-        "method": "content-based filtering",
+        "method": "content-based filtering"
     }
 
     save_cached_result(cache_key, result)
@@ -330,6 +366,7 @@ def recommend_items(user_id: int, limit: int = 5):
 # Collaborative Filtering
 @app.get("/recommend-collaborative/{user_id}")
 def recommend_collaborative(user_id: int, limit: int = 5):
+
     if user_id not in recommender.user_ids:
         raise HTTPException(status_code=404, detail="User not found")
 
@@ -342,12 +379,15 @@ def recommend_collaborative(user_id: int, limit: int = 5):
     if cached_result is not None:
         return cached_result
 
-    recommendations = recommender.recommend_collaborative(user_id, limit)
+    recommendations = recommender.recommend_collaborative(
+        user_id,
+        limit
+    )
 
     result = {
         "user_id": user_id,
         "recommendations": recommendations,
-        "method": "collaborative filtering",
+        "method": "collaborative filtering"
     }
 
     save_cached_result(cache_key, result)
@@ -357,6 +397,7 @@ def recommend_collaborative(user_id: int, limit: int = 5):
 # Hybrid Recommendation
 @app.get("/recommend-hybrid/{user_id}")
 def recommend_hybrid(user_id: int, limit: int = 5):
+
     if user_id not in recommender.user_ids:
         raise HTTPException(status_code=404, detail="User not found")
 
@@ -369,12 +410,15 @@ def recommend_hybrid(user_id: int, limit: int = 5):
     if cached_result is not None:
         return cached_result
 
-    recommendations = recommender.recommend_hybrid(user_id, limit)
+    recommendations = recommender.recommend_hybrid(
+        user_id,
+        limit
+    )
 
     result = {
         "user_id": user_id,
         "recommendations": recommendations,
-        "method": "hybrid filtering",
+        "method": "hybrid filtering"
     }
 
     save_cached_result(cache_key, result)
@@ -384,7 +428,8 @@ def recommend_hybrid(user_id: int, limit: int = 5):
 # Neural Collaborative Filtering
 @app.get("/recommend-neural/{user_id}")
 def recommend_neural(user_id: int, limit: int = 5):
-    if user_id not in neural_recommender.user_ids:
+
+    if user_id not in recommender.user_ids:
         raise HTTPException(status_code=404, detail="User not found")
 
     if limit < 1 or limit > 20:
@@ -396,32 +441,41 @@ def recommend_neural(user_id: int, limit: int = 5):
     if cached_result is not None:
         return cached_result
 
-    recommendations = neural_recommender.recommend(user_id, limit)
+    model = get_neural_recommender()
+
+    recommendations = model.recommend(user_id, limit)
 
     result = {
         "user_id": user_id,
         "recommendations": recommendations,
-        "method": "neural collaborative filtering",
+        "method": "neural collaborative filtering"
     }
 
     save_cached_result(cache_key, result)
     return result
 
 
-# Two-Tower Neural Network Recommendation
+# Two-Tower Recommendation
 @app.get("/recommend-two-tower/{user_id}")
 def recommend_two_tower(user_id: int, limit: int = 5):
-    if user_id not in two_tower_user_map:
-        raise HTTPException(status_code=404, detail="User not found")
+
+    global two_tower_interactions
 
     if limit < 1 or limit > 20:
         raise HTTPException(status_code=400, detail="limit must be between 1 and 20")
+
+    model = load_two_tower_model()
+
+    if user_id not in two_tower_user_map:
+        raise HTTPException(status_code=404, detail="User not found")
 
     cache_key = f"recommendation:{user_id}:two-tower:{limit}"
     cached_result = get_cached_result(cache_key)
 
     if cached_result is not None:
         return cached_result
+
+    import torch
 
     user_index = two_tower_user_map[user_id]
 
@@ -458,11 +512,12 @@ def recommend_two_tower(user_id: int, limit: int = 5):
     )
 
     with torch.no_grad():
-        scores = two_tower_model(user_tensor, item_tensor)
+        scores = model(user_tensor, item_tensor)
 
     results = []
 
     for i, (item_id, _) in enumerate(candidate_items):
+
         item = two_tower_items[
             two_tower_items["item_id"] == item_id
         ].iloc[0]
@@ -475,7 +530,10 @@ def recommend_two_tower(user_id: int, limit: int = 5):
             "reason": "Recommended using Two-Tower neural network"
         })
 
-    results.sort(key=lambda x: x["score"], reverse=True)
+    results.sort(
+        key=lambda x: x["score"],
+        reverse=True
+    )
 
     result = {
         "user_id": user_id,
@@ -490,6 +548,7 @@ def recommend_two_tower(user_id: int, limit: int = 5):
 # Contextual Bandit Recommendation
 @app.get("/recommend-bandit/{user_id}")
 def recommend_bandit(user_id: int, limit: int = 5):
+
     if user_id not in recommender.user_ids:
         raise HTTPException(status_code=404, detail="User not found")
 
@@ -513,6 +572,7 @@ def recommend_bandit(user_id: int, limit: int = 5):
     ]
 
     preferred_categories = set(history_items["category"])
+
     context = np.zeros(len(bandit_items))
 
     for index, item in bandit_items.iterrows():
@@ -523,7 +583,10 @@ def recommend_bandit(user_id: int, limit: int = 5):
     working_context = context.copy()
 
     for _ in range(len(bandit_items)):
-        item_index, score = contextual_bandit.recommend(working_context)
+
+        item_index, score = contextual_bandit.recommend(
+            working_context
+        )
 
         item = bandit_items.iloc[item_index]
         item_id = int(item["item_id"])
@@ -557,6 +620,7 @@ def recommend_bandit(user_id: int, limit: int = 5):
 # Contextual Bandit Feedback
 @app.post("/bandit-feedback/{user_id}/{item_id}")
 def bandit_feedback(user_id: int, item_id: int, reward: float):
+
     global bandit_interactions
     global two_tower_interactions
 
@@ -570,15 +634,18 @@ def bandit_feedback(user_id: int, item_id: int, reward: float):
         raise HTTPException(status_code=400, detail="Reward must be between 0 and 1")
 
     item_index = bandit_item_map[item_id]
+
     contextual_bandit.update(item_index, reward)
 
     if reward >= 0.5:
+
         existing = bandit_interactions[
             (bandit_interactions["user_id"] == user_id) &
             (bandit_interactions["item_id"] == item_id)
         ]
 
         if existing.empty:
+
             new_interaction = pd.DataFrame([{
                 "user_id": user_id,
                 "item_id": item_id,
@@ -614,6 +681,7 @@ def bandit_feedback(user_id: int, item_id: int, reward: float):
 # Recommendation Evaluation
 @app.get("/evaluate/{user_id}")
 def evaluate_recommendations(user_id: int, limit: int = 5):
+
     if user_id not in recommender.user_ids:
         raise HTTPException(status_code=404, detail="User not found")
 
@@ -626,12 +694,15 @@ def evaluate_recommendations(user_id: int, limit: int = 5):
     if cached_result is not None:
         return cached_result
 
-    evaluation = recommender.evaluate_recommendations(user_id, limit)
+    evaluation = recommender.evaluate_recommendations(
+        user_id,
+        limit
+    )
 
     result = {
         "user_id": user_id,
         "evaluation": evaluation,
-        "method": "hybrid recommendation evaluation",
+        "method": "hybrid recommendation evaluation"
     }
 
     save_cached_result(cache_key, result)
@@ -641,8 +712,8 @@ def evaluate_recommendations(user_id: int, limit: int = 5):
 # Two-Tower Model Retraining
 @app.post("/retrain-two-tower")
 def retrain_two_tower():
+
     global two_tower_model
-    global two_tower_checkpoint
     global two_tower_user_map
     global two_tower_item_map
 
@@ -666,25 +737,12 @@ def retrain_two_tower():
             }
         )
 
-    two_tower_checkpoint = torch.load(
-        TWO_TOWER_PATH,
-        map_location="cpu",
-        weights_only=False
-    )
+    # Reset the model so it loads the newly trained checkpoint
+    two_tower_model = None
+    two_tower_user_map = None
+    two_tower_item_map = None
 
-    two_tower_user_map = two_tower_checkpoint["user_map"]
-    two_tower_item_map = two_tower_checkpoint["item_map"]
-
-    two_tower_model = TwoTowerNetwork(
-        len(two_tower_user_map),
-        len(two_tower_item_map)
-    )
-
-    two_tower_model.load_state_dict(
-        two_tower_checkpoint["model_state_dict"]
-    )
-
-    two_tower_model.eval()
+    load_two_tower_model()
 
     clear_all_recommendation_cache()
 
@@ -696,7 +754,12 @@ def retrain_two_tower():
 
 # Kafka Interaction Tracking
 @app.post("/track-interaction/{user_id}/{item_id}")
-def track_interaction(user_id: int, item_id: int, action: str = "view"):
+def track_interaction(
+    user_id: int,
+    item_id: int,
+    action: str = "view"
+):
+
     event = {
         "user_id": user_id,
         "item_id": item_id,
