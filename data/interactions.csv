@@ -1,0 +1,13 @@
+user_id,item_id,action
+1,101,view
+1,103,like
+1,104,click
+2,101,view
+2,103,like
+2,102,purchase
+2,107,like
+2,108,view
+3,105,like
+3,106,view
+3,109,purchase
+1,102,like

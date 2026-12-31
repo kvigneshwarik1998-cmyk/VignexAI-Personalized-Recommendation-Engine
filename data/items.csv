@@ -1,0 +1,11 @@
+item_id,item_name,category,description
+101,Python Basics,Programming,Beginner course covering Python syntax variables loops and functions
+102,Java Development,Programming,Learn Java object oriented programming classes and applications
+103,Machine Learning,Artificial Intelligence,Learn supervised learning regression classification and model evaluation
+104,Deep Learning,Artificial Intelligence,Neural networks deep learning and PyTorch projects
+105,SQL Fundamentals,Database,Learn SQL queries joins tables and relational database concepts
+106,Data Visualization,Analytics,Create charts dashboards and communicate insights from data
+107,Web Development,Programming,Build websites using HTML CSS JavaScript and frontend concepts
+108,Cloud Computing,Technology,Understand cloud platforms deployment storage and scalable services
+109,Data Engineering,Analytics,Learn data pipelines ETL processing and workflow orchestration
+110,Computer Networks,Computer Science,Study networking protocols routing and network fundamentals
