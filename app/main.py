@@ -18,7 +18,10 @@ from app.database import initialize_database, get_connection
 from app.kafka_service import send_interaction_event
 
 
-# Project Paths
+# ==========================================
+# PROJECT PATHS
+# ==========================================
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 ITEMS_PATH = BASE_DIR / "data" / "items.csv"
@@ -30,22 +33,29 @@ MLFLOW_TRACKING_URI = (
     f"sqlite:///{MLFLOW_DATABASE_PATH.as_posix()}"
 )
 
+MLFLOW_EXPERIMENT_NAME = "VignexAI-Recommendation"
 
-# FastAPI Application
+
+# ==========================================
+# FASTAPI APPLICATION
+# ==========================================
+
 app = FastAPI(
     title="AI-Powered Personalized Recommendation Engine",
     description="AI-powered personalized recommendation system.",
-    version="0.7.0",
+    version="0.8.0",
 )
 
 
-# PostgreSQL Startup
 @app.on_event("startup")
 def startup_event():
     initialize_database()
 
 
-# CORS Configuration
+# ==========================================
+# CORS
+# ==========================================
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -55,7 +65,10 @@ app.add_middleware(
 )
 
 
-# Redis Connection
+# ==========================================
+# REDIS CONNECTION
+# ==========================================
+
 REDIS_URL = os.getenv(
     "REDIS_URL",
     "redis://localhost:6379/0"
@@ -71,7 +84,6 @@ redis_client = redis.Redis.from_url(
 CACHE_EXPIRY = 300
 
 
-# Redis Cache Helpers
 def get_cached_result(cache_key):
     try:
         cached_data = redis_client.get(cache_key)
@@ -119,21 +131,30 @@ def clear_all_recommendation_cache():
         pass
 
 
-# Initialize Lightweight Content Model
+# ==========================================
+# CONTENT-BASED RECOMMENDER
+# ==========================================
+
 recommender = ContentBasedRecommender(
     ITEMS_PATH,
     INTERACTIONS_PATH
 )
 
 
-# Lazy Neural Collaborative Model
+# ==========================================
+# NEURAL COLLABORATIVE RECOMMENDER
+# LAZY LOADING
+# ==========================================
+
 neural_recommender = None
 
 
 def get_neural_recommender():
+
     global neural_recommender
 
     if neural_recommender is None:
+
         from app.neural_recommender import (
             NeuralCollaborativeRecommender
         )
@@ -146,21 +167,34 @@ def get_neural_recommender():
     return neural_recommender
 
 
-# Shared Dataset
-two_tower_items = pd.read_csv(ITEMS_PATH)
-two_tower_interactions = pd.read_csv(INTERACTIONS_PATH)
+# ==========================================
+# SHARED DATA
+# ==========================================
 
-bandit_items = two_tower_items.reset_index(drop=True)
+two_tower_items = pd.read_csv(ITEMS_PATH)
+
+two_tower_interactions = pd.read_csv(
+    INTERACTIONS_PATH
+)
+
+bandit_items = two_tower_items.reset_index(
+    drop=True
+)
+
 bandit_interactions = two_tower_interactions.copy()
 
 
-# Lazy Two-Tower Model
+# ==========================================
+# TWO-TOWER LAZY LOADING
+# ==========================================
+
 two_tower_model = None
 two_tower_user_map = None
 two_tower_item_map = None
 
 
 def load_two_tower_model():
+
     global two_tower_model
     global two_tower_user_map
     global two_tower_item_map
@@ -168,6 +202,7 @@ def load_two_tower_model():
     if two_tower_model is None:
 
         import torch
+
         from app.two_tower import TwoTowerNetwork
 
         checkpoint = torch.load(
@@ -193,7 +228,10 @@ def load_two_tower_model():
     return two_tower_model
 
 
-# Contextual Bandit
+# ==========================================
+# CONTEXTUAL BANDIT
+# ==========================================
+
 bandit_item_map = {
     int(row.item_id): index
     for index, row in bandit_items.iterrows()
@@ -204,11 +242,16 @@ contextual_bandit = ContextualBandit(
 )
 
 
-# Home
+# ==========================================
+# HOME
+# ==========================================
+
 @app.get("/")
 def home():
+
     return {
         "message": "Recommendation Engine API is running",
+        "version": "0.8.0",
         "docs": "/docs",
         "available_endpoints": [
             "/items",
@@ -229,10 +272,15 @@ def home():
     }
 
 
-# Redis Status
+# ==========================================
+# REDIS STATUS
+# ==========================================
+
 @app.get("/redis-status")
 def redis_status():
+
     try:
+
         redis_client.ping()
 
         return {
@@ -241,16 +289,22 @@ def redis_status():
         }
 
     except redis.exceptions.RedisError:
+
         return {
             "redis": "disconnected",
             "message": "Redis server is unavailable"
         }
 
 
-# PostgreSQL Status
+# ==========================================
+# POSTGRESQL STATUS
+# ==========================================
+
 @app.get("/database-status")
 def database_status():
+
     try:
+
         connection = get_connection()
         cursor = connection.cursor()
 
@@ -271,16 +325,23 @@ def database_status():
         }
 
     except Exception as e:
+
         raise HTTPException(
             status_code=500,
             detail=str(e)
         )
 
 
-# MLflow Status - Lazy Import
+# ==========================================
+# MLFLOW STATUS
+# AUTO CREATE EXPERIMENT
+# ==========================================
+
 @app.get("/mlflow-status")
 def mlflow_status():
+
     try:
+
         from mlflow.tracking import MlflowClient
 
         client = MlflowClient(
@@ -288,14 +349,18 @@ def mlflow_status():
         )
 
         experiment = client.get_experiment_by_name(
-            "VignexAI-Recommendation"
+            MLFLOW_EXPERIMENT_NAME
         )
 
         if experiment is None:
-            return {
-                "mlflow": "connected",
-                "experiment": "not found"
-            }
+
+            experiment_id = client.create_experiment(
+                MLFLOW_EXPERIMENT_NAME
+            )
+
+            experiment = client.get_experiment(
+                experiment_id
+            )
 
         runs = client.search_runs(
             experiment_ids=[experiment.experiment_id],
@@ -304,10 +369,13 @@ def mlflow_status():
         )
 
         if not runs:
+
             return {
                 "mlflow": "connected",
                 "experiment": experiment.name,
-                "latest_run": "no runs found"
+                "experiment_id": experiment.experiment_id,
+                "latest_run": "no runs found",
+                "status": "ready"
             }
 
         latest_run = runs[0]
@@ -315,6 +383,7 @@ def mlflow_status():
         return {
             "mlflow": "connected",
             "experiment": experiment.name,
+            "experiment_id": experiment.experiment_id,
             "latest_run": latest_run.info.run_name,
             "training_loss": latest_run.data.metrics.get(
                 "training_loss"
@@ -323,35 +392,53 @@ def mlflow_status():
         }
 
     except Exception as e:
+
         return {
             "mlflow": "error",
             "message": str(e)
         }
 
 
-# Get Items
+# ==========================================
+# GET ALL ITEMS
+# ==========================================
+
 @app.get("/items")
 def get_items():
+
     return recommender.get_items()
 
 
-# Content-Based Recommendation
+# ==========================================
+# CONTENT-BASED RECOMMENDATION
+# ==========================================
+
 @app.get("/recommend/{user_id}")
 def recommend_items(user_id: int, limit: int = 5):
 
     if user_id not in recommender.user_ids:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
 
     if limit < 1 or limit > 20:
-        raise HTTPException(status_code=400, detail="limit must be between 1 and 20")
+        raise HTTPException(
+            status_code=400,
+            detail="limit must be between 1 and 20"
+        )
 
     cache_key = f"recommendation:{user_id}:content:{limit}"
+
     cached_result = get_cached_result(cache_key)
 
     if cached_result is not None:
         return cached_result
 
-    recommendations = recommender.recommend(user_id, limit)
+    recommendations = recommender.recommend(
+        user_id,
+        limit
+    )
 
     result = {
         "user_id": user_id,
@@ -360,20 +447,31 @@ def recommend_items(user_id: int, limit: int = 5):
     }
 
     save_cached_result(cache_key, result)
+
     return result
 
 
-# Collaborative Filtering
+# ==========================================
+# COLLABORATIVE FILTERING
+# ==========================================
+
 @app.get("/recommend-collaborative/{user_id}")
 def recommend_collaborative(user_id: int, limit: int = 5):
 
     if user_id not in recommender.user_ids:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
 
     if limit < 1 or limit > 20:
-        raise HTTPException(status_code=400, detail="limit must be between 1 and 20")
+        raise HTTPException(
+            status_code=400,
+            detail="limit must be between 1 and 20"
+        )
 
     cache_key = f"recommendation:{user_id}:collaborative:{limit}"
+
     cached_result = get_cached_result(cache_key)
 
     if cached_result is not None:
@@ -391,20 +489,31 @@ def recommend_collaborative(user_id: int, limit: int = 5):
     }
 
     save_cached_result(cache_key, result)
+
     return result
 
 
-# Hybrid Recommendation
+# ==========================================
+# HYBRID RECOMMENDATION
+# ==========================================
+
 @app.get("/recommend-hybrid/{user_id}")
 def recommend_hybrid(user_id: int, limit: int = 5):
 
     if user_id not in recommender.user_ids:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
 
     if limit < 1 or limit > 20:
-        raise HTTPException(status_code=400, detail="limit must be between 1 and 20")
+        raise HTTPException(
+            status_code=400,
+            detail="limit must be between 1 and 20"
+        )
 
     cache_key = f"recommendation:{user_id}:hybrid:{limit}"
+
     cached_result = get_cached_result(cache_key)
 
     if cached_result is not None:
@@ -422,20 +531,31 @@ def recommend_hybrid(user_id: int, limit: int = 5):
     }
 
     save_cached_result(cache_key, result)
+
     return result
 
 
-# Neural Collaborative Filtering
+# ==========================================
+# NEURAL COLLABORATIVE FILTERING
+# ==========================================
+
 @app.get("/recommend-neural/{user_id}")
 def recommend_neural(user_id: int, limit: int = 5):
 
     if user_id not in recommender.user_ids:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
 
     if limit < 1 or limit > 20:
-        raise HTTPException(status_code=400, detail="limit must be between 1 and 20")
+        raise HTTPException(
+            status_code=400,
+            detail="limit must be between 1 and 20"
+        )
 
     cache_key = f"recommendation:{user_id}:neural:{limit}"
+
     cached_result = get_cached_result(cache_key)
 
     if cached_result is not None:
@@ -443,7 +563,10 @@ def recommend_neural(user_id: int, limit: int = 5):
 
     model = get_neural_recommender()
 
-    recommendations = model.recommend(user_id, limit)
+    recommendations = model.recommend(
+        user_id,
+        limit
+    )
 
     result = {
         "user_id": user_id,
@@ -452,24 +575,33 @@ def recommend_neural(user_id: int, limit: int = 5):
     }
 
     save_cached_result(cache_key, result)
+
     return result
 
 
-# Two-Tower Recommendation
+# ==========================================
+# TWO-TOWER RECOMMENDATION
+# ==========================================
+
 @app.get("/recommend-two-tower/{user_id}")
 def recommend_two_tower(user_id: int, limit: int = 5):
 
-    global two_tower_interactions
-
     if limit < 1 or limit > 20:
-        raise HTTPException(status_code=400, detail="limit must be between 1 and 20")
+        raise HTTPException(
+            status_code=400,
+            detail="limit must be between 1 and 20"
+        )
 
     model = load_two_tower_model()
 
     if user_id not in two_tower_user_map:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
 
     cache_key = f"recommendation:{user_id}:two-tower:{limit}"
+
     cached_result = get_cached_result(cache_key)
 
     if cached_result is not None:
@@ -492,6 +624,7 @@ def recommend_two_tower(user_id: int, limit: int = 5):
     ]
 
     if not candidate_items:
+
         result = {
             "user_id": user_id,
             "recommendations": [],
@@ -499,6 +632,7 @@ def recommend_two_tower(user_id: int, limit: int = 5):
         }
 
         save_cached_result(cache_key, result)
+
         return result
 
     user_tensor = torch.tensor(
@@ -512,15 +646,24 @@ def recommend_two_tower(user_id: int, limit: int = 5):
     )
 
     with torch.no_grad():
-        scores = model(user_tensor, item_tensor)
+
+        scores = model(
+            user_tensor,
+            item_tensor
+        )
 
     results = []
 
     for i, (item_id, _) in enumerate(candidate_items):
 
-        item = two_tower_items[
+        matching_item = two_tower_items[
             two_tower_items["item_id"] == item_id
-        ].iloc[0]
+        ]
+
+        if matching_item.empty:
+            continue
+
+        item = matching_item.iloc[0]
 
         results.append({
             "item_id": int(item_id),
@@ -542,20 +685,31 @@ def recommend_two_tower(user_id: int, limit: int = 5):
     }
 
     save_cached_result(cache_key, result)
+
     return result
 
 
-# Contextual Bandit Recommendation
+# ==========================================
+# CONTEXTUAL BANDIT
+# ==========================================
+
 @app.get("/recommend-bandit/{user_id}")
 def recommend_bandit(user_id: int, limit: int = 5):
 
     if user_id not in recommender.user_ids:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
 
     if limit < 1 or limit > 20:
-        raise HTTPException(status_code=400, detail="limit must be between 1 and 20")
+        raise HTTPException(
+            status_code=400,
+            detail="limit must be between 1 and 20"
+        )
 
     cache_key = f"recommendation:{user_id}:bandit:{limit}"
+
     cached_result = get_cached_result(cache_key)
 
     if cached_result is not None:
@@ -571,11 +725,14 @@ def recommend_bandit(user_id: int, limit: int = 5):
         bandit_items["item_id"].isin(interacted_items)
     ]
 
-    preferred_categories = set(history_items["category"])
+    preferred_categories = set(
+        history_items["category"]
+    )
 
     context = np.zeros(len(bandit_items))
 
     for index, item in bandit_items.iterrows():
+
         if item["category"] in preferred_categories:
             context[index] = 0.1
 
@@ -589,6 +746,7 @@ def recommend_bandit(user_id: int, limit: int = 5):
         )
 
         item = bandit_items.iloc[item_index]
+
         item_id = int(item["item_id"])
 
         working_context[item_index] = -1000000
@@ -614,28 +772,48 @@ def recommend_bandit(user_id: int, limit: int = 5):
     }
 
     save_cached_result(cache_key, result)
+
     return result
 
 
-# Contextual Bandit Feedback
+# ==========================================
+# CONTEXTUAL BANDIT FEEDBACK
+# ==========================================
+
 @app.post("/bandit-feedback/{user_id}/{item_id}")
-def bandit_feedback(user_id: int, item_id: int, reward: float):
+def bandit_feedback(
+    user_id: int,
+    item_id: int,
+    reward: float
+):
 
     global bandit_interactions
     global two_tower_interactions
 
     if user_id not in recommender.user_ids:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
 
     if item_id not in bandit_item_map:
-        raise HTTPException(status_code=404, detail="Item not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found"
+        )
 
     if reward < 0 or reward > 1:
-        raise HTTPException(status_code=400, detail="Reward must be between 0 and 1")
+        raise HTTPException(
+            status_code=400,
+            detail="Reward must be between 0 and 1"
+        )
 
     item_index = bandit_item_map[item_id]
 
-    contextual_bandit.update(item_index, reward)
+    contextual_bandit.update(
+        item_index,
+        reward
+    )
 
     if reward >= 0.5:
 
@@ -678,17 +856,27 @@ def bandit_feedback(user_id: int, item_id: int, reward: float):
     }
 
 
-# Recommendation Evaluation
+# ==========================================
+# EVALUATION
+# ==========================================
+
 @app.get("/evaluate/{user_id}")
 def evaluate_recommendations(user_id: int, limit: int = 5):
 
     if user_id not in recommender.user_ids:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
 
     if limit < 1 or limit > 20:
-        raise HTTPException(status_code=400, detail="limit must be between 1 and 20")
+        raise HTTPException(
+            status_code=400,
+            detail="limit must be between 1 and 20"
+        )
 
     cache_key = f"recommendation:{user_id}:evaluation:{limit}"
+
     cached_result = get_cached_result(cache_key)
 
     if cached_result is not None:
@@ -706,10 +894,14 @@ def evaluate_recommendations(user_id: int, limit: int = 5):
     }
 
     save_cached_result(cache_key, result)
+
     return result
 
 
-# Two-Tower Model Retraining
+# ==========================================
+# TWO-TOWER RETRAINING
+# ==========================================
+
 @app.post("/retrain-two-tower")
 def retrain_two_tower():
 
@@ -729,6 +921,7 @@ def retrain_two_tower():
     )
 
     if result.returncode != 0:
+
         raise HTTPException(
             status_code=500,
             detail={
@@ -737,7 +930,6 @@ def retrain_two_tower():
             }
         )
 
-    # Reset the model so it loads the newly trained checkpoint
     two_tower_model = None
     two_tower_user_map = None
     two_tower_item_map = None
@@ -752,7 +944,10 @@ def retrain_two_tower():
     }
 
 
-# Kafka Interaction Tracking
+# ==========================================
+# KAFKA INTERACTION TRACKING
+# ==========================================
+
 @app.post("/track-interaction/{user_id}/{item_id}")
 def track_interaction(
     user_id: int,
@@ -767,6 +962,7 @@ def track_interaction(
     }
 
     try:
+
         send_interaction_event(event)
 
         return {
@@ -776,6 +972,7 @@ def track_interaction(
         }
 
     except Exception as e:
+
         raise HTTPException(
             status_code=503,
             detail=f"Kafka error: {str(e)}"
