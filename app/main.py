@@ -1,5 +1,6 @@
 
 from pathlib import Path
+import os
 import json
 import subprocess
 import sys
@@ -61,13 +62,14 @@ app.add_middleware(
 
 
 # Redis Connection
-redis_client = redis.Redis(
-    host="localhost",
-    port=6379,
-    db=0,
+# Render uses REDIS_URL from Redis Cloud. Local development falls back to localhost.
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+
+redis_client = redis.Redis.from_url(
+    REDIS_URL,
     decode_responses=True,
-    socket_connect_timeout=2,
-    socket_timeout=2
+    socket_connect_timeout=5,
+    socket_timeout=5
 )
 
 CACHE_EXPIRY = 300
